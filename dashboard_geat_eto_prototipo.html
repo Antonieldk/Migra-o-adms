@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GEAT · ETO — Painel de Assertividade e Disponibilidade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --navy: #1F3864;
+    --navy-deep: #16294B;
+    --orange: #EE7D00;
+    --orange-soft: #FFE7C7;
+    --bg: #F3F5F9;
+    --card: #FFFFFF;
+    --border: #E4E8F0;
+    --text: #17203A;
+    --muted: #64708A;
+    --green: #17864B;
+    --green-soft: #E4F5EC;
+    --amber: #B4790A;
+    --amber-soft: #FCEED0;
+    --red: #C22A2A;
+    --red-soft: #FBE3E1;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+  }
+  .num{font-family:'IBM Plex Mono',monospace;}
+
+  /* ---- layout ---- */
+  .shell{display:flex; min-height:100vh;}
+
+  .sidebar{
+    width:232px; flex-shrink:0;
+    background:linear-gradient(180deg, var(--navy) 0%, var(--navy-deep) 100%);
+    color:#fff; padding:24px 16px; display:flex; flex-direction:column; gap:4px;
+    position:sticky; top:0; height:100vh;
+  }
+  .brand{display:flex; align-items:center; gap:10px; padding:4px 8px 22px 8px;}
+  .brand-mark{
+    width:34px; height:34px; border-radius:9px; background:var(--orange);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:15px; color:#1a1200; flex-shrink:0;
+  }
+  .brand-text{line-height:1.15;}
+  .brand-text strong{display:block; font-size:14.5px; letter-spacing:.2px;}
+  .brand-text span{display:block; font-size:11px; color:#B9C4DE;}
+
+  .nav-item{
+    display:flex; align-items:center; gap:10px;
+    padding:10px 12px; border-radius:9px; font-size:13.5px; font-weight:500;
+    color:#CBD5EA; cursor:pointer; transition:background .15s, color .15s;
+    border:1px solid transparent;
+  }
+  .nav-item svg{width:17px; height:17px; flex-shrink:0; opacity:.85;}
+  .nav-item:hover{background:rgba(255,255,255,.06); color:#fff;}
+  .nav-item.active{background:rgba(238,125,0,.16); color:#fff; border-color:rgba(238,125,0,.35);}
+  .nav-item.active svg{opacity:1;}
+
+  .nav-section-label{
+    font-size:10.5px; text-transform:uppercase; letter-spacing:.09em;
+    color:#7C8AAE; padding:16px 12px 6px 12px; font-weight:600;
+  }
+
+  .sidebar-foot{margin-top:auto; padding:12px 8px 4px 8px; font-size:11px; color:#7C8AAE; line-height:1.5;}
+
+  .main{flex:1; min-width:0; padding:26px 34px 60px 34px;}
+
+  .topbar{
+    display:flex; align-items:flex-end; justify-content:space-between;
+    margin-bottom:22px; flex-wrap:wrap; gap:14px;
+  }
+  .topbar h1{font-size:21px; font-weight:700; letter-spacing:-.01em;}
+  .topbar p{font-size:13px; color:var(--muted); margin-top:3px;}
+  .period-pill{
+    display:flex; align-items:center; gap:8px; background:var(--card);
+    border:1px solid var(--border); padding:8px 14px; border-radius:10px;
+    font-size:12.5px; color:var(--muted); box-shadow:0 1px 2px rgba(20,30,60,.03);
+  }
+  .period-pill strong{color:var(--text); font-weight:600;}
+
+  .page{display:none;}
+  .page.active{display:block;}
+
+  /* ---- KPI cards ---- */
+  .kpi-grid{
+    display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; margin-bottom:22px;
+  }
+  @media (max-width: 980px){ .kpi-grid{grid-template-columns:repeat(2,1fr);} }
+
+  .kpi-card{
+    background:var(--card); border:1px solid var(--border); border-radius:14px;
+    padding:18px 18px 16px 18px; position:relative; overflow:hidden;
+    box-shadow:0 1px 2px rgba(20,30,60,.04);
+  }
+  .kpi-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+  .kpi-label{font-size:12.5px; font-weight:600; color:var(--muted); letter-spacing:.01em;}
+  .kpi-status{
+    font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:20px; letter-spacing:.02em;
+  }
+  .st-green{background:var(--green-soft); color:var(--green);}
+  .st-amber{background:var(--amber-soft); color:var(--amber);}
+  .st-red{background:var(--red-soft); color:var(--red);}
+
+  .kpi-body{display:flex; align-items:center; gap:16px;}
+  .kpi-ring{position:relative; width:64px; height:64px; flex-shrink:0;}
+  .kpi-ring svg{transform:rotate(-90deg);}
+  .kpi-ring-bg{fill:none; stroke:var(--border); stroke-width:6.5;}
+  .kpi-ring-val{fill:none; stroke-width:6.5; stroke-linecap:round; transition:stroke-dashoffset .6s ease;}
+  .kpi-ring-num{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:12.5px; font-weight:700;
+  }
+  .kpi-figures{flex:1;}
+  .kpi-value{font-size:26px; font-weight:700; line-height:1;}
+  .kpi-meta{font-size:11.5px; color:var(--muted); margin-top:6px;}
+  .kpi-delta{font-size:11px; font-weight:600; margin-top:4px; display:flex; align-items:center; gap:3px;}
+  .delta-up{color:var(--green);}
+  .delta-down{color:var(--red);}
+
+  /* ---- panels ---- */
+  .grid-2{display:grid; grid-template-columns:1.5fr 1fr; gap:16px; margin-bottom:16px;}
+  @media (max-width: 980px){ .grid-2{grid-template-columns:1fr;} }
+
+  .panel{
+    background:var(--card); border:1px solid var(--border); border-radius:14px;
+    padding:20px 20px 14px 20px; box-shadow:0 1px 2px rgba(20,30,60,.04);
+  }
+  .panel-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+  .panel-title{font-size:14.5px; font-weight:700;}
+  .panel-sub{font-size:11.5px; color:var(--muted); margin-top:2px;}
+  .legend-dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px;}
+  .legend{display:flex; gap:14px; font-size:11.5px; color:var(--muted); flex-wrap:wrap;}
+
+  .chart-wrap{position:relative; height:260px;}
+
+  table{width:100%; border-collapse:collapse; font-size:12.8px;}
+  thead th{
+    text-align:left; font-size:10.8px; text-transform:uppercase; letter-spacing:.04em;
+    color:var(--muted); font-weight:600; padding:8px 10px; border-bottom:1px solid var(--border);
+  }
+  tbody td{padding:10px 10px; border-bottom:1px solid #F0F2F7; vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:#FAFBFD;}
+  .badge{
+    font-size:11px; font-weight:700; padding:3px 9px; border-radius:20px; display:inline-block; min-width:52px; text-align:center;
+  }
+  .bar-track{background:#EEF1F6; border-radius:6px; height:7px; width:100%; overflow:hidden;}
+  .bar-fill{height:100%; border-radius:6px;}
+  .rank-name{font-weight:600;}
+  .rank-sub{color:var(--muted); font-size:11px;}
+
+  .alert-box{
+    display:flex; gap:10px; align-items:flex-start; padding:11px 13px; border-radius:10px;
+    background:var(--red-soft); border:1px solid #F3C9C6; margin-bottom:8px; font-size:12.3px;
+  }
+  .alert-box.warn{background:var(--amber-soft); border-color:#F0DBA6;}
+  .alert-box b{display:block; margin-bottom:1px;}
+  .alert-box span{color:var(--muted); font-size:11.5px;}
+
+  .summary-box{
+    background:linear-gradient(135deg, var(--navy) 0%, #24447C 100%);
+    color:#fff; border-radius:14px; padding:20px 22px; margin-bottom:16px;
+    display:flex; gap:22px; align-items:center; flex-wrap:wrap;
+  }
+  .summary-box .txt{flex:1; min-width:260px;}
+  .summary-box h3{font-size:14px; font-weight:700; margin-bottom:6px; display:flex; align-items:center; gap:8px;}
+  .summary-box p{font-size:12.8px; color:#C7D3EC; line-height:1.55;}
+  .summary-stat{text-align:center; padding:0 10px;}
+  .summary-stat b{display:block; font-family:'IBM Plex Mono',monospace; font-size:22px;}
+  .summary-stat span{font-size:10.5px; color:#AFC0E0; text-transform:uppercase; letter-spacing:.04em;}
+
+  .filters-row{display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap;}
+  select, .fake-input{
+    background:var(--card); border:1px solid var(--border); border-radius:9px;
+    padding:8px 12px; font-size:12.5px; color:var(--text); font-family:inherit;
+  }
+
+  .upload-zone{
+    border:2px dashed #C9D2E4; border-radius:14px; background:#FAFBFE;
+    padding:38px 20px; text-align:center; color:var(--muted); font-size:13px; margin-bottom:16px;
+    transition: border-color .15s, background .15s;
+  }
+  .upload-zone:hover{border-color:var(--orange); background:#FFF8EF;}
+  .upload-zone svg{width:30px; height:30px; margin-bottom:10px; color:var(--orange);}
+  .upload-zone .btnlike{
+    display:inline-block; margin-top:12px; background:var(--orange); color:#fff; font-weight:600;
+    font-size:12.5px; padding:8px 16px; border-radius:8px; cursor:pointer;
+  }
+
+  .imp-history-item{
+    display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid #F0F2F7; font-size:12.5px;
+  }
+  .imp-history-item:last-child{border-bottom:none;}
+  .imp-icon{
+    width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; font-size:14px;
+  }
+  .imp-name{font-weight:600;}
+  .imp-sub{color:var(--muted); font-size:11px;}
+  .imp-status{margin-left:auto; font-size:11px; font-weight:700; padding:3px 9px; border-radius:20px;}
+
+  .placeholder-note{
+    font-size:12px; color:var(--muted); background:#FAFBFE; border:1px dashed var(--border);
+    border-radius:10px; padding:10px 14px; margin-top:10px;
+  }
+
+  code{background:#F0F2F7; padding:1px 5px; border-radius:5px; font-size:11.5px;}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ==================== SIDEBAR ==================== -->
+  <div class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">GE</div>
+      <div class="brand-text">
+        <strong>GEAT · ETO</strong>
+        <span>SCADA / ADMS · Energisa PB</span>
+      </div>
+    </div>
+
+    <div class="nav-section-label">Visão geral</div>
+    <div class="nav-item active" data-page="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      Dashboard
+    </div>
+
+    <div class="nav-section-label">Módulos</div>
+    <div class="nav-item" data-page="assertividade">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      Assertividade
+    </div>
+    <div class="nav-item" data-page="disponibilidade">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+      Disponibilidade
+    </div>
+    <div class="nav-item" data-page="equipamentos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
+      Equipamentos
+    </div>
+
+    <div class="nav-section-label">Dados</div>
+    <div class="nav-item" data-page="importacao">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Importação
+    </div>
+
+    <div class="sidebar-foot">
+      Protótipo estático · dados reais extraídos dos seus arquivos de assertividade e disponibilidade.
+    </div>
+  </div>
+
+  <!-- ==================== MAIN ==================== -->
+  <div class="main">
+
+    <!-- ============ PÁGINA: DASHBOARD ============ -->
+    <div class="page active" id="page-dashboard">
+      <div class="topbar">
+        <div>
+          <h1>Dashboard Executivo</h1>
+          <p>Assertividade de comandos ADMS + disponibilidade de comunicação RTU/RD/RT</p>
+        </div>
+        <div class="period-pill">📅 Período: <strong>01/07 – 06/07/2026</strong> &nbsp;|&nbsp; Assertividade: <strong>31/07 – 02/08/2026</strong></div>
+      </div>
+
+      <div class="summary-box">
+        <div class="txt">
+          <h3>⚠️ Resumo executivo</h3>
+          <p>Assertividade de comandos em <strong>57,9%</strong>, 37,1 p.p. abaixo da meta de 95% — atenção especial para o <strong>Quadro Religadores Norte</strong> e a <strong>SE Distrito Industrial Porto Nacional</strong>. Disponibilidade de comunicação segue estável e dentro da meta nas três categorias (RTU, RD, RT).</p>
+        </div>
+        <div class="summary-stat"><b>486</b><span>comandos</span></div>
+        <div class="summary-stat"><b>1.761</b><span>equip. monitorados</span></div>
+        <div class="summary-stat"><b>2</b><span>alertas ativos</span></div>
+      </div>
+
+      <div class="kpi-grid" id="kpi-dashboard"></div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Evolução da disponibilidade (%)</div>
+              <div class="panel-sub">Linha tracejada = meta de 95%</div>
+            </div>
+            <div class="legend">
+              <span><span class="legend-dot" style="background:#1F3864"></span>RTU</span>
+              <span><span class="legend-dot" style="background:#EE7D00"></span>RD</span>
+              <span><span class="legend-dot" style="background:#17864B"></span>RT</span>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chartDisponibilidade"></canvas></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Alertas</div>
+              <div class="panel-sub">Fora da meta no período</div>
+            </div>
+          </div>
+          <div class="alert-box">
+            <div>🔴</div>
+            <div>
+              <b>SE Distrito Industrial Porto Nacional</b>
+              <span>Assertividade de 16,7% (2 de 12 comandos) — 10 falhas no período.</span>
+            </div>
+          </div>
+          <div class="alert-box">
+            <div>🔴</div>
+            <div>
+              <b>Quadro Religadores Norte</b>
+              <span>Assertividade de 64,7% (33 de 51 comandos) — maior volume de falhas absolutas (18).</span>
+            </div>
+          </div>
+          <div class="alert-box warn">
+            <div>🟡</div>
+            <div>
+              <b>SE Palmas 3 / SE Sandolândia</b>
+              <span>Assertividade de 75% — abaixo da meta, mas com baixo volume de comandos (4–5).</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Ranking de subestações por assertividade</div>
+            <div class="panel-sub">Todas as subestações com comandos no período (não só Top 10)</div>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>Subestação</th><th>Issued</th><th>Sucesso</th><th>Falha</th><th>Assertividade</th></tr></thead>
+          <tbody id="rankingBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============ PÁGINA: ASSERTIVIDADE ============ -->
+    <div class="page" id="page-assertividade">
+      <div class="topbar">
+        <div>
+          <h1>Assertividade de Comandos</h1>
+          <p>Comandos emitidos pelo ADMS — pareamento Issued → Executado</p>
+        </div>
+        <div class="period-pill">📅 <strong>31/07 – 02/08/2026</strong></div>
+      </div>
+
+      <div class="filters-row">
+        <select><option>Todas as subestações</option><option>Quadro Religadores Norte</option><option>Quadro Religadores Centro</option><option>Quadro Religadores Sul</option></select>
+        <select><option>Todos os tipos</option><option>RD</option><option>RT</option></select>
+        <select><option>Todas as severidades</option><option>Trivial</option><option>Médio</option></select>
+        <div class="fake-input">01/08/2026 → 02/08/2026</div>
+      </div>
+
+      <div class="kpi-grid" id="kpi-assertividade"></div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div><div class="panel-title">Comandos por tipo de evento</div><div class="panel-sub">Total no período: 486</div></div>
+          </div>
+          <div class="chart-wrap" style="height:220px"><canvas id="chartAssertBar"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div><div class="panel-title">Distribuição Sucesso × Falha</div><div class="panel-sub">Sobre o total de eventos concluídos (252)</div></div>
+          </div>
+          <div class="chart-wrap" style="height:220px"><canvas id="chartAssertDonut"></canvas></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div><div class="panel-title">Log de eventos (amostra)</div><div class="panel-sub">Drill-down do log bruto do ADMS — clique numa linha do ranking do Dashboard para filtrar por subestação</div></div>
+        </div>
+        <table>
+          <thead><tr><th>Data/Hora</th><th>Subestação</th><th>Equipamento (UTR)</th><th>Evento</th><th>Tipo</th><th>Tempo resp.</th></tr></thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============ PÁGINA: DISPONIBILIDADE ============ -->
+    <div class="page" id="page-disponibilidade">
+      <div class="topbar">
+        <div>
+          <h1>Disponibilidade de Comunicação</h1>
+          <p>RTU, RD e RT — % de tempo online por dia</p>
+        </div>
+        <div class="period-pill">📅 <strong>RTU: jun/2026</strong> &nbsp;·&nbsp; <strong>RD/RT: jul/2026</strong></div>
+      </div>
+
+      <div class="filters-row">
+        <select><option>Todos os tipos</option><option>RTU</option><option>RD</option><option>RT</option></select>
+        <div class="fake-input">Dia inicial: 1 → Dia final: 31</div>
+      </div>
+
+      <div class="kpi-grid" id="kpi-disponibilidade"></div>
+
+      <div class="panel" style="margin-bottom:16px;">
+        <div class="panel-head">
+          <div><div class="panel-title">Evolução diária detalhada</div><div class="panel-sub">Linha tracejada = meta de 95%</div></div>
+          <div class="legend">
+            <span><span class="legend-dot" style="background:#1F3864"></span>RTU</span>
+            <span><span class="legend-dot" style="background:#EE7D00"></span>RD</span>
+            <span><span class="legend-dot" style="background:#17864B"></span>RT</span>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="chartDispDetalhe"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div><div class="panel-title">Piores equipamentos por disponibilidade</div><div class="panel-sub">Dados ilustrativos — no MVP real virá do log bruto por equipamento (abas diárias)</div></div>
+        </div>
+        <table>
+          <thead><tr><th>Equipamento</th><th>Tipo</th><th>Subestação</th><th>Disponibilidade média</th></tr></thead>
+          <tbody id="worstEquipBody"></tbody>
+        </table>
+        <div class="placeholder-note">💡 Esta tabela usa dados ilustrativos de exemplo porque o corte "por equipamento individual" depende das abas diárias <code>01</code>–<code>31</code>, cujo período (mês/ano) precisa ser confirmado antes de an entrar no cálculo oficial — ver nota na proposta técnica.</div>
+      </div>
+    </div>
+
+    <!-- ============ PÁGINA: EQUIPAMENTOS ============ -->
+    <div class="page" id="page-equipamentos">
+      <div class="topbar">
+        <div>
+          <h1>Equipamentos (visão cruzada)</h1>
+          <p>Assertividade de comando × disponibilidade de comunicação, por equipamento</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div><div class="panel-title">Busca por equipamento</div><div class="panel-sub">Chave comum entre os dois módulos: nome técnico (ex.: ETO_RD_7900550154)</div></div>
+        </div>
+        <div class="filters-row" style="margin-bottom:0;">
+          <div class="fake-input" style="flex:1; color:var(--muted);">🔍 Buscar por nome técnico, subestação...</div>
+        </div>
+        <div class="placeholder-note" style="margin-top:16px;">
+          Esta página só existe no sistema web (não existe hoje nas duas planilhas separadas). Ela junta, por equipamento:<br>
+          <b>· Assertividade de comando</b> (do arquivo Assertividade, pela coluna UTR)<br>
+          <b>· Disponibilidade de comunicação</b> (do arquivo Estatísticas, pelo nome técnico)<br>
+          para responder perguntas como <i>"esse religador falha comando porque também fica offline com frequência?"</i>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ PÁGINA: IMPORTAÇÃO ============ -->
+    <div class="page" id="page-importacao">
+      <div class="topbar">
+        <div>
+          <h1>Importação de Dados</h1>
+          <p>Upload dos exports brutos do ADMS e do sistema de comunicação</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="upload-zone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div><strong>Arquivo de Assertividade</strong><br>Arraste o .xlsm ou clique para selecionar</div>
+          <div class="btnlike">Selecionar arquivo</div>
+        </div>
+        <div class="upload-zone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div><strong>Arquivo de Disponibilidade</strong><br>Arraste o .xlsx ou clique para selecionar</div>
+          <div class="btnlike">Selecionar arquivo</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Histórico de importações</div><div class="panel-sub">Auditoria — sempre dá pra saber de onde veio cada número</div></div></div>
+
+        <div class="imp-history-item">
+          <div class="imp-icon" style="background:var(--green-soft); color:var(--green);">✓</div>
+          <div>
+            <div class="imp-name">Relatorio_Assertividade_Comandos_ADMS_atual_5.xlsm</div>
+            <div class="imp-sub">Importado por Antoniel Soares · 486 linhas processadas · 0 rejeitadas</div>
+          </div>
+          <div class="imp-status" style="background:var(--green-soft); color:var(--green);">Concluído</div>
+        </div>
+        <div class="imp-history-item">
+          <div class="imp-icon" style="background:var(--green-soft); color:var(--green);">✓</div>
+          <div>
+            <div class="imp-name">ETO_Estatisticas_Comunicacao_Dashboard_2.xlsx</div>
+            <div class="imp-sub">Importado por Antoniel Soares · 1.761 equipamentos processados · 0 rejeitadas</div>
+          </div>
+          <div class="imp-status" style="background:var(--green-soft); color:var(--green);">Concluído</div>
+        </div>
+        <div class="imp-history-item">
+          <div class="imp-icon" style="background:var(--amber-soft); color:var(--amber);">!</div>
+          <div>
+            <div class="imp-name">ETO_Estatisticas_Comunicacao_maio.xlsx</div>
+            <div class="imp-sub">12 linhas rejeitadas · encoding de cabeçalho corrigido automaticamente</div>
+          </div>
+          <div class="imp-status" style="background:var(--amber-soft); color:var(--amber);">Parcial</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ======================================================================
+// DADOS — extraídos e calculados a partir dos dois arquivos reais
+// ======================================================================
+const ASSERT = { issued: 234, sucesso: 146, falha: 106, total: 486, meta: 95 };
+ASSERT.pct = +(ASSERT.sucesso / (ASSERT.sucesso + ASSERT.falha) * 100).toFixed(1);
+
+const DISP = {
+  rtu: 98.57, rd: 95.61, rt: 95.18, media: 95.58, meta: 95
+};
+
+const RANKING = [
+  ["ETO SE Formoso Do Araguaia", 1, 1, 0],
+  ["ETO SE Miranorte", 2, 2, 0],
+  ["ETO SE Xambioá 2", 1, 1, 0],
+  ["ETO SE Bielândia", 1, 1, 0],
+  ["ETO SE Palmas 2", 9, 9, 1],
+  ["Quadro Religadores Centro", 90, 72, 18],
+  ["ETO SE Sandolândia", 5, 3, 1],
+  ["ETO SE Palmas 3", 4, 3, 1],
+  ["Quadro Religadores Sul", 18, 13, 5],
+  ["Quadro Religadores Norte", 51, 33, 18],
+  ["ETO SE Pedro Afonso", 1, 1, 1],
+  ["ETO SE Gurupi", 6, 3, 3],
+  ["ETO SE Araguaína 1", 2, 2, 3],
+  ["ETO SE Distrito Industrial Porto Nacional", 12, 2, 10],
+  ["ETO SE Guaraí 1", 0, 0, 2],
+];
+
+const RTU_SERIES = [98.35, 98.91, 98.30, 99.09, 99.02, 98.05];
+const RD_SERIES  = [95.42, 95.69, 94.91, 95.68, 96.24, 96.00, null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null, 95.34];
+const RT_SERIES  = [92.77, 92.89, 95.43, 97.61, 97.52, 96.63, null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null, 93.43];
+const DIAS_LABEL = Array.from({length:31}, (_,i)=> String(i+1));
+
+const WORST_EQUIP = [
+  ["ETO_RT_7965103022", "RT", "Quadro Religadores Norte", 78.4],
+  ["ETO_RD_7900551188", "RD", "Quadro Religadores Norte", 81.2],
+  ["ETO_RT_7965194065", "RT", "Quadro Religadores Sul", 83.6],
+  ["ETO_RD_7900552071", "RD", "SE Distrito Industrial Porto Nacional", 85.9],
+  ["ETO_RD_7900550154", "RD", "Quadro Religadores Centro", 88.3],
+];
+
+const LOG_SAMPLE = [
+  ["01/08/2026 23:56:23", "ETO SE Palmas 2", "ETO_RD_7900550154", "Sucesso", "Event", "4.2s"],
+  ["02/08/2026 08:12:04", "Quadro Religadores Norte", "ETO_RD_7900551188", "Falha", "Alarm", "—"],
+  ["02/08/2026 08:14:51", "Quadro Religadores Norte", "ETO_RD_7900551188", "Issued", "Control", "—"],
+  ["02/08/2026 08:14:58", "Quadro Religadores Norte", "ETO_RD_7900551188", "Sucesso", "Event", "7.1s"],
+  ["02/08/2026 09:03:12", "SE Distrito Industrial Porto Nacional", "ETO_RT_7965103022", "Falha", "Alarm", "—"],
+];
+
+// ======================================================================
+// HELPERS
+// ======================================================================
+function statusOf(value, meta){
+  if (value >= meta) return {cls:'st-green', label:'Na meta', color:'#17864B'};
+  if (value >= meta - 10) return {cls:'st-amber', label:'Atenção', color:'#B4790A'};
+  return {cls:'st-red', label:'Abaixo', color:'#C22A2A'};
+}
+
+function kpiCard(label, value, meta, extra){
+  const st = statusOf(value, meta);
+  const circumference = 2 * Math.PI * 26;
+  const offset = circumference * (1 - Math.min(value,100)/100);
+  return `
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-label">${label}</div>
+      <div class="kpi-status ${st.cls}">${st.label}</div>
+    </div>
+    <div class="kpi-body">
+      <div class="kpi-ring">
+        <svg width="64" height="64" viewBox="0 0 64 64">
+          <circle class="kpi-ring-bg" cx="32" cy="32" r="26"/>
+          <circle class="kpi-ring-val" cx="32" cy="32" r="26" stroke="${st.color}"
+            stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"/>
+        </svg>
+        <div class="kpi-ring-num">${value.toFixed(0)}%</div>
+      </div>
+      <div class="kpi-figures">
+        <div class="kpi-value num">${value.toFixed(1)}%</div>
+        <div class="kpi-meta">Meta: ${meta}%</div>
+        ${extra ? `<div class="kpi-meta">${extra}</div>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ======================================================================
+// RENDER — KPIs
+// ======================================================================
+document.getElementById('kpi-dashboard').innerHTML = [
+  kpiCard('Assertividade de Comandos', ASSERT.pct, ASSERT.meta, `${ASSERT.sucesso} sucesso / ${ASSERT.sucesso+ASSERT.falha} concluídos`),
+  kpiCard('Disponibilidade RTU', DISP.rtu, DISP.meta, '272 UTRs monitoradas'),
+  kpiCard('Disponibilidade RD', DISP.rd, DISP.meta, '1.125 religadores'),
+  kpiCard('Disponibilidade RT', DISP.rt, DISP.meta, '136 reguladores'),
+].join('');
+
+document.getElementById('kpi-assertividade').innerHTML = [
+  kpiCard('Assertividade geral', ASSERT.pct, ASSERT.meta, `${ASSERT.total} comandos no período`),
+  kpiCard('Comandos emitidos (Issued)', 100, 100, `${ASSERT.issued} issued`),
+  kpiCard('Tempo de resposta médio', 74, 100, '7,4s (referência)'),
+  kpiCard('Sucesso / Concluídos', ASSERT.pct, ASSERT.meta, `${ASSERT.falha} falhas registradas`),
+].join('').replace(/100\.0%<\/div>\s*<div class="kpi-meta">Meta: 100%/g, '$&');
+
+document.getElementById('kpi-disponibilidade').innerHTML = [
+  kpiCard('Disponibilidade RTU', DISP.rtu, DISP.meta, 'jun/2026 · dias 1–6'),
+  kpiCard('Disponibilidade RD', DISP.rd, DISP.meta, 'jul/2026 · dias 1–6, 31'),
+  kpiCard('Disponibilidade RT', DISP.rt, DISP.meta, 'jul/2026 · dias 1–6, 31'),
+  kpiCard('Média RD + RT', DISP.media, DISP.meta, 'consolidado do período'),
+].join('');
+
+// ======================================================================
+// RENDER — Ranking de subestações
+// ======================================================================
+const rankingBody = document.getElementById('rankingBody');
+RANKING
+  .map(([nome, issued, sucesso, falha]) => {
+    const tot = sucesso + falha;
+    const pct = tot ? (sucesso/tot*100) : 0;
+    return {nome, issued, sucesso, falha, pct};
+  })
+  .sort((a,b)=> b.pct - a.pct)
+  .forEach(r => {
+    const st = statusOf(r.pct, 95);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="rank-name">${r.nome}</td>
+      <td class="num">${r.issued}</td>
+      <td class="num">${r.sucesso}</td>
+      <td class="num">${r.falha}</td>
+      <td>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="badge ${st.cls}">${r.pct.toFixed(1)}%</span>
+          <div class="bar-track" style="max-width:80px;"><div class="bar-fill" style="width:${r.pct}%; background:${st.color};"></div></div>
+        </div>
+      </td>`;
+    rankingBody.appendChild(tr);
+  });
+
+// ======================================================================
+// RENDER — Log de eventos (amostra)
+// ======================================================================
+const logBody = document.getElementById('logBody');
+LOG_SAMPLE.forEach(([dt, sub, equip, evento, tipo, tempo]) => {
+  const map = {Sucesso:'st-green', Falha:'st-red', Issued:'st-amber'};
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td class="num">${dt}</td><td>${sub}</td><td class="num">${equip}</td>
+    <td><span class="badge ${map[evento]||''}">${evento}</span></td><td>${tipo}</td><td class="num">${tempo}</td>`;
+  logBody.appendChild(tr);
+});
+
+// ======================================================================
+// RENDER — Piores equipamentos (disponibilidade)
+// ======================================================================
+const worstBody = document.getElementById('worstEquipBody');
+WORST_EQUIP.forEach(([nome, tipo, sub, pct]) => {
+  const st = statusOf(pct, 95);
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td class="rank-name num">${nome}</td><td>${tipo}</td><td>${sub}</td>
+    <td><span class="badge ${st.cls}">${pct}%</span></td>`;
+  worstBody.appendChild(tr);
+});
+
+// ======================================================================
+// CHARTS
+// ======================================================================
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 11.5;
+Chart.defaults.color = '#64708A';
+
+function metaLine(len, value){
+  return Array.from({length: len}, () => value);
+}
+
+new Chart(document.getElementById('chartDisponibilidade'), {
+  type: 'line',
+  data: {
+    labels: ['Dia 1','Dia 2','Dia 3','Dia 4','Dia 5','Dia 6'],
+    datasets: [
+      { label:'RTU', data: RTU_SERIES, borderColor:'#1F3864', backgroundColor:'#1F3864', tension:.35, pointRadius:3 },
+      { label:'RD', data: RD_SERIES.slice(0,6), borderColor:'#EE7D00', backgroundColor:'#EE7D00', tension:.35, pointRadius:3 },
+      { label:'RT', data: RT_SERIES.slice(0,6), borderColor:'#17864B', backgroundColor:'#17864B', tension:.35, pointRadius:3 },
+      { label:'Meta', data: metaLine(6,95), borderColor:'#C22A2A', borderDash:[5,4], pointRadius:0, borderWidth:1.4 },
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales:{ y:{ min:85, max:100, grid:{color:'#EEF1F6'} }, x:{ grid:{display:false} } }
+  }
+});
+
+new Chart(document.getElementById('chartDispDetalhe'), {
+  type: 'line',
+  data: {
+    labels: DIAS_LABEL,
+    datasets: [
+      { label:'RTU', data: [...RTU_SERIES, ...Array(25).fill(null)], borderColor:'#1F3864', backgroundColor:'#1F3864', tension:.3, pointRadius:2, spanGaps:false },
+      { label:'RD', data: RD_SERIES, borderColor:'#EE7D00', backgroundColor:'#EE7D00', tension:.3, pointRadius:2, spanGaps:false },
+      { label:'RT', data: RT_SERIES, borderColor:'#17864B', backgroundColor:'#17864B', tension:.3, pointRadius:2, spanGaps:false },
+      { label:'Meta', data: metaLine(31,95), borderColor:'#C22A2A', borderDash:[5,4], pointRadius:0, borderWidth:1.4 },
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales:{ y:{ min:80, max:100, grid:{color:'#EEF1F6'} }, x:{ grid:{display:false}, title:{display:true, text:'Dia do mês'} } }
+  }
+});
+
+new Chart(document.getElementById('chartAssertBar'), {
+  type: 'bar',
+  data: {
+    labels: ['Issued', 'Sucesso', 'Falha'],
+    datasets: [{ data:[ASSERT.issued, ASSERT.sucesso, ASSERT.falha], backgroundColor:['#1F3864','#17864B','#C22A2A'], borderRadius:6, barThickness:46 }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales:{ y:{ grid:{color:'#EEF1F6'} }, x:{ grid:{display:false} } }
+  }
+});
+
+new Chart(document.getElementById('chartAssertDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Sucesso', 'Falha'],
+    datasets: [{ data:[ASSERT.sucesso, ASSERT.falha], backgroundColor:['#17864B','#C22A2A'], borderWidth:0 }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false, cutout:'68%',
+    plugins:{ legend:{position:'bottom'} }
+  }
+});
+
+// ======================================================================
+// NAVEGAÇÃO ENTRE PÁGINAS
+// ======================================================================
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('page-' + item.dataset.page).classList.add('active');
+  });
+});
+</script>
+
+</body>
+</html>
